@@ -1,0 +1,76 @@
+// ============================================================================
+// Power BI DAX Measures — Social Media Engagement Analysis (Project 24)
+// Table: powerbi_export
+// ============================================================================
+
+Active Posts =
+CALCULATE(
+    COUNTROWS('powerbi_export'),
+    'powerbi_export'[is_deleted] = 0
+)
+
+Total Views =
+CALCULATE(
+    SUM('powerbi_export'[views]),
+    'powerbi_export'[is_deleted] = 0
+)
+
+Total Engagements =
+CALCULATE(
+    SUM('powerbi_export'[total_engagements]),
+    'powerbi_export'[is_deleted] = 0
+)
+
+Avg Engagement Rate (%) =
+CALCULATE(
+    AVERAGE('powerbi_export'[engagement_rate_pct]),
+    'powerbi_export'[is_deleted] = 0,
+    'powerbi_export'[is_zero_views] = 0
+)
+
+Avg ER Without Outliers (%) =
+CALCULATE(
+    AVERAGE('powerbi_export'[engagement_rate_pct]),
+    'powerbi_export'[is_deleted] = 0,
+    'powerbi_export'[is_zero_views] = 0,
+    'powerbi_export'[is_viral_outlier] = 0
+)
+
+Median Engagement Rate (%) =
+CALCULATE(
+    MEDIAN('powerbi_export'[engagement_rate_pct]),
+    'powerbi_export'[is_deleted] = 0,
+    'powerbi_export'[is_zero_views] = 0
+)
+
+Weighted Engagement Rate (%) =
+DIVIDE([Total Engagements], [Total Views], 0) * 100
+
+Viral Outlier Posts =
+CALCULATE(
+    COUNTROWS('powerbi_export'),
+    'powerbi_export'[is_deleted] = 0,
+    'powerbi_export'[is_viral_outlier] = 1
+)
+
+Zero View Posts =
+CALCULATE(
+    COUNTROWS('powerbi_export'),
+    'powerbi_export'[is_deleted] = 0,
+    'powerbi_export'[is_zero_views] = 1
+)
+
+Deleted Posts Excluded =
+CALCULATE(
+    COUNTROWS('powerbi_export'),
+    'powerbi_export'[is_deleted] = 1
+)
+
+Content Type ER Rank =
+RANKX(
+    ALL('powerbi_export'[content_type]),
+    [Avg Engagement Rate (%)],
+    ,
+    DESC,
+    DENSE
+)

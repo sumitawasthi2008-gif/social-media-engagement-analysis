@@ -1,0 +1,76 @@
+{
+  "dataset_name": "YouTube & Multi-Platform Social Media Engagement Dataset",
+  "columns": {
+    "post_id": "post_id",
+    "platform": "platform",
+    "channel_name": "channel_name",
+    "content_type": "content_type",
+    "category": "category",
+    "title": "title",
+    "published_at": "published_at",
+    "views": "views",
+    "reach": "reach",
+    "likes": "likes",
+    "comments": "comments",
+    "shares": "shares",
+    "status": "status",
+    "duration_seconds": "duration_seconds"
+  },
+  "cleaning": {
+    "drop_exact_duplicates": true,
+    "drop_duplicate_post_ids": true,
+    "exclude_deleted_from_kpis": true,
+    "allow_zero_views": true,
+    "drop_negative_metrics": true,
+    "impute_missing_interactions": "zero",
+    "platform_normalization": {
+      "youtube": "YouTube",
+      "yt": "YouTube",
+      "instagram": "Instagram",
+      "ig": "Instagram",
+      "x": "X (Twitter)",
+      "twitter": "X (Twitter)",
+      "linkedin": "LinkedIn"
+    },
+    "content_type_normalization": {
+      "short": "Short-Form Video",
+      "shorts": "Short-Form Video",
+      "short-form video": "Short-Form Video",
+      "reel": "Short-Form Video",
+      "reels": "Short-Form Video",
+      "tutorial": "Tutorial / How-To",
+      "tutorial / how-to": "Tutorial / How-To",
+      "how-to": "Tutorial / How-To",
+      "live": "Live Stream",
+      "live stream": "Live Stream",
+      "podcast": "Podcast / Interview",
+      "podcast / interview": "Podcast / Interview",
+      "carousel": "Carousel / Infographic",
+      "carousel / infographic": "Carousel / Infographic",
+      "poll": "Community Poll / Text",
+      "community poll / text": "Community Poll / Text"
+    }
+  },
+  "engagement_formula": {
+    "primary_name": "Engagement Rate by Views (%)",
+    "formula": "((likes + comments + shares) / views) * 100",
+    "zero_views_rule": "If views == 0, engagement_rate_pct = 0.0 and is_zero_views = 1 (no ZeroDivisionError)",
+    "weighted_score_weights": {
+      "like": 1.0,
+      "comment": 2.0,
+      "share": 3.0
+    }
+  },
+  "outlier_detection": {
+    "iqr_multiplier": 1.5,
+    "extreme_iqr_multiplier": 3.0,
+    "robust_z_threshold": 3.5,
+    "viral_engagement_rate_min_pct": 10.0,
+    "min_views_for_viral_er": 5000
+  },
+  "engagement_tiers": {
+    "average_min_pct": 2.0,
+    "high_min_pct": 5.0,
+    "viral_min_pct": 10.0
+  }
+}
