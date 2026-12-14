@@ -20,6 +20,9 @@ from openpyxl.styles import Alignment, Font, PatternFill
 import pandas as pd
 import seaborn as sns
 from docx import Document
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -398,6 +401,31 @@ def build_jupyter_notebook(nb_path: Path) -> None:
         nbf.write(nb, fh)
 
 
+def _add_hyperlink(paragraph, url: str, text: str | None = None) -> None:
+    """Attach a real clickable OOXML hyperlink to a python-docx paragraph."""
+    part = paragraph.part
+    r_id = part.relate_to(url, RT.HYPERLINK, is_external=True)
+
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
+
+    new_run = OxmlElement("w:r")
+    r_pr = OxmlElement("w:rPr")
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "0563C1")
+    underline = OxmlElement("w:u")
+    underline.set(qn("w:val"), "single")
+    r_pr.append(color)
+    r_pr.append(underline)
+    new_run.append(r_pr)
+
+    t_el = OxmlElement("w:t")
+    t_el.text = text or url
+    new_run.append(t_el)
+    hyperlink.append(new_run)
+    paragraph._p.append(hyperlink)
+
+
 def _add_code_block(doc: Document, heading: str, code_text: str) -> None:
     doc.add_heading(heading, level=2)
     p = doc.add_paragraph()
@@ -436,7 +464,7 @@ def build_word_report(
     meta.add_run("Academic Session: ").bold = True
     meta.add_run(f"{SESSION}\n")
     meta.add_run("GitHub Repository: ").bold = True
-    meta.add_run(GITHUB_URL)
+    _add_hyperlink(meta, GITHUB_URL, GITHUB_URL)
 
     # 1. Project Synopsis & Problem Statement
     doc.add_heading("1. Project Synopsis & Problem Statement", level=1)
@@ -485,12 +513,13 @@ def build_word_report(
 
     # 2.5 GitHub Repository & Project Structure (For HCL Portal Review)
     doc.add_heading("2.1 GitHub Repository & Project Structure", level=2)
-    doc.add_paragraph(
-        f"Because the HCL submission portal accepts document/data uploads without a separate description field, "
-        f"the complete source code, React + FastAPI web application, Oracle SQL scripts, Jupyter Notebook, "
-        f"and Power BI files are hosted in the public GitHub repository:\n"
-        f"GitHub URL: {GITHUB_URL}"
+    repo_p = doc.add_paragraph(
+        "Because the HCL submission portal accepts document/data uploads without a separate description field, "
+        "the complete source code, React + FastAPI web application, Oracle SQL scripts, Jupyter Notebook, "
+        "and Power BI files are hosted in the public GitHub repository:\n"
+        "GitHub URL: "
     )
+    _add_hyperlink(repo_p, GITHUB_URL, GITHUB_URL)
     _add_code_block(
         doc,
         "Repository Directory Layout",
@@ -591,8 +620,9 @@ def build_word_report(
 
     # 8. Deliverables Checklist
     doc.add_heading("8. Industry-Grade Deliverables Checklist", level=1)
+    gh_p = doc.add_paragraph("✓  GitHub Repository: ")
+    _add_hyperlink(gh_p, GITHUB_URL, GITHUB_URL)
     for item in [
-        f"GitHub Repository: {GITHUB_URL}",
         "Problem statement, KPI definitions & Synopsis (docs/01_PROBLEM_STATEMENT_AND_SYNOPSIS.md)",
         "Software Requirements Specification & Data Dictionary (docs/02_SRS.md, docs/03_DATA_DICTIONARY.md)",
         "Star Schema ER Diagram (schema/er_diagram.md & schema/er_diagram.png)",
