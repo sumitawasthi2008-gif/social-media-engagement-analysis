@@ -1,6 +1,8 @@
 # Social Media Engagement Analysis System (Project 24)
 
-**Domain:** Sports and Entertainment | **Stack:** Python 3.13, Pandas, FastAPI, Oracle 19c/21c/23c SQL, SQLite, React + TypeScript, Power BI, Excel, Pytest, Docker
+**Domain:** Sports and Entertainment | **Author:** Sumit Awasthi (Roll No. `2500320101195`, CSE-34, ABES Engineering College)  
+**GitHub Repository:** https://github.com/sumitawasthi2008-gif/social-media-engagement-analysis  
+**Stack:** Python 3.13, Pandas, FastAPI, Oracle 19c/21c/23c SQL, SQLite, React + TypeScript, Power BI, Excel, Pytest, Docker
 
 An industry-grade, end-to-end data analytics engineering project fulfilling every criterion of **Project 24 (Social Media Engagement Analysis)** from the B.Tech II-Year Data Analytics curriculum.
 

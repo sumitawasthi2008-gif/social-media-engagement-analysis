@@ -1,0 +1,11 @@
+post_id,platform,content_type,published_at,views,likes,comments,shares,status,expected_total_engagements,expected_engagement_rate_pct
+VER-001,YouTube,Short-Form Video,2026-03-14 19:30:00,25000,1600,240,160,Published,2000,8.0
+VER-002,YouTube,Tutorial / How-To,2026-03-13 20:00:00,18000,820,145,115,Published,1080,6.0
+VER-003,Instagram,Short-Form Video,2026-03-14 19:15:00,42000,2950,410,420,Published,3780,9.0
+VER-004,Instagram,Carousel / Infographic,2026-03-11 18:00:00,12500,480,65,80,Published,625,5.0
+VER-005,X (Twitter),Community Poll / Text,2026-03-09 12:30:00,8400,175,42,35,Published,252,3.0
+VER-006,LinkedIn,Tutorial / How-To,2026-03-10 10:00:00,9600,310,58,64,Published,432,4.5
+VER-007,YouTube,Live Stream,2026-03-15 20:30:00,65000,3100,680,250,Published,4030,6.2
+VER-008,YouTube,Podcast / Interview,2026-03-12 17:00:00,15000,420,95,55,Published,570,3.8
+VER-009,Instagram,Short-Form Video,2026-03-14 20:00:00,0,0,0,0,Published,0,0.0
+VER-010,YouTube,Short-Form Video,2026-03-14 19:45:00,850000,92000,18500,25500,Published,136000,16.0

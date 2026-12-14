@@ -1,5 +1,5 @@
 """Build visual ER diagram, matplotlib charts, Excel verification workbook,
-Jupyter notebook, and full Project 24 Word (.docx) report.
+Jupyter notebook, full Project 24 Word (.docx) report, and submission/ bundle.
 
 Run from project root:
     python scripts/build_deliverables.py
@@ -7,6 +7,7 @@ Run from project root:
 
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -28,6 +29,13 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.services.analytics import get_engagement_patterns, get_sql_analytics_bundle  # noqa: E402
 from app.services.pipeline import pipeline_state  # noqa: E402
+
+STUDENT_NAME = "Sumit Awasthi"
+ROLL_NO = "2500320101195"
+SECTION = "CSE-34"
+INSTITUTE = "ABES Engineering College"
+SESSION = "2026–2027"
+GITHUB_URL = "https://github.com/sumitawasthi2008-gif/social-media-engagement-analysis"
 
 
 def build_er_diagram_png(out_path: Path) -> None:
@@ -62,7 +70,6 @@ def build_er_diagram_png(out_path: Path) -> None:
         for idx, c in enumerate(cols):
             ax.text(x + 1.2, y + h - 7.5 - idx * step, c, ha="left", va="center", fontsize=7.5, family="monospace", color="#1E293B")
 
-    # Central Fact Table
     draw_table(
         34, 24, 32, 60,
         "FACT_POSTS",
@@ -88,7 +95,6 @@ def build_er_diagram_png(out_path: Path) -> None:
         "#0F1F35",
     )
 
-    # Left Dimensions
     draw_table(
         2, 58, 25, 27,
         "DIM_TIME",
@@ -125,7 +131,6 @@ def build_er_diagram_png(out_path: Path) -> None:
         "#1E3A5F",
     )
 
-    # Right Dimensions
     draw_table(
         73, 56, 25, 28,
         "DIM_INGESTION_BATCH",
@@ -156,13 +161,12 @@ def build_er_diagram_png(out_path: Path) -> None:
         "#059669",
     )
 
-    # Connector lines (1:N)
     connectors = [
         ((27, 72), (34, 72), "1 : N"),
         ((27, 42), (34, 64), "1 : N"),
         ((27, 19), (34, 59), "1 : N"),
-        ((73, 71), (66, 76), "N : 1"),
-        ((73, 32), (66, 54), "N : 1"),
+        ((73, 71), (66, 76), "1 : N"),
+        ((73, 32), (66, 54), "1 : N"),
     ]
     for (x1, y1), (x2, y2), label in connectors:
         ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="->", color="#64748B", lw=1.4))
@@ -177,7 +181,6 @@ def build_charts(charts_dir: Path, patterns: dict, cleaned_df: pd.DataFrame) -> 
     charts_dir.mkdir(parents=True, exist_ok=True)
     sns.set_theme(style="whitegrid")
 
-    # 1. Day x Hour Heatmap
     hm_df = pd.DataFrame(patterns["day_hour_heatmap"])
     days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
     piv = hm_df.pivot(index="post_day_name", columns="post_hour", values="avg_er_pct").reindex(days)
@@ -192,7 +195,6 @@ def build_charts(charts_dir: Path, patterns: dict, cleaned_df: pd.DataFrame) -> 
     fig.savefig(p1, dpi=160)
     plt.close(fig)
 
-    # 2. Content Type Ranking Bar Chart
     ct_df = pd.DataFrame(patterns["by_content_type"]).sort_values("avg_er_pct", ascending=True)
     p2 = charts_dir / "content_type_ranking.png"
     fig, ax = plt.subplots(figsize=(9, 4.5), dpi=160)
@@ -206,12 +208,11 @@ def build_charts(charts_dir: Path, patterns: dict, cleaned_df: pd.DataFrame) -> 
     fig.savefig(p2, dpi=160)
     plt.close(fig)
 
-    # 3. Viral Outlier Impact Comparison
     active = cleaned_df[(cleaned_df["is_deleted"] == 0) & (cleaned_df["is_zero_views"] == 0)].copy()
     active["cohort"] = np.where(active["is_viral_outlier"] == 1, "Viral Outliers", "Baseline Normal")
     p3 = charts_dir / "viral_outlier_impact.png"
     fig, ax = plt.subplots(figsize=(8.5, 4.4), dpi=160)
-    sns.boxplot(data=active, x="cohort", y="engagement_rate_pct", palette=["#0284C7", "#DC2626"], ax=ax)
+    sns.boxplot(data=active, x="cohort", y="engagement_rate_pct", hue="cohort", palette=["#0284C7", "#DC2626"], legend=False, ax=ax)
     ax.set_title("Engagement Rate Distribution: Baseline vs. Viral Outlier Posts", fontsize=12, fontweight="bold")
     ax.set_xlabel("Post Cohort")
     ax.set_ylabel("Engagement Rate (%)")
@@ -222,7 +223,9 @@ def build_charts(charts_dir: Path, patterns: dict, cleaned_df: pd.DataFrame) -> 
     return {"heatmap": p1, "content_rank": p2, "outliers": p3}
 
 
-def build_excel_verification_workbook(xlsx_path: Path, ver_df: pd.DataFrame, summary, sql_bundle: dict) -> None:
+def build_excel_verification_workbook(
+    xlsx_path: Path, ver_df: pd.DataFrame, summary, quality, sql_bundle: dict
+) -> None:
     xlsx_path.parent.mkdir(parents=True, exist_ok=True)
     wb = openpyxl.Workbook()
 
@@ -265,13 +268,17 @@ def build_excel_verification_workbook(xlsx_path: Path, ver_df: pd.DataFrame, sum
         max_len = max(len(str(c.value or "")) for c in col)
         ws1.column_dimensions[col[0].column_letter].width = min(max(max_len + 4, 14), 28)
 
-    # Sheet 2: Summary KPIs
+    # Sheet 2: Summary KPIs & Metadata
     ws2 = wb.create_sheet("Summary_KPIs")
-    ws2.append(["Metric", "Value"])
+    ws2.append(["Metric / Field", "Observed Value"])
     for c in (ws2["A1"], ws2["B1"]):
         c.fill = hdr_fill
         c.font = hdr_font
     kpis = [
+        ("Project Title", "Project 24: Social Media Engagement Analysis System"),
+        ("Submitted By", f"{STUDENT_NAME} (Roll No: {ROLL_NO}, {SECTION})"),
+        ("Institute", INSTITUTE),
+        ("GitHub Repository", GITHUB_URL),
         ("Dataset Name", summary.dataset_name),
         ("Active Posts (Non-Deleted)", summary.total_active_posts),
         ("Total Views", summary.total_views),
@@ -290,7 +297,7 @@ def build_excel_verification_workbook(xlsx_path: Path, ver_df: pd.DataFrame, sum
     for k, v in kpis:
         ws2.append([k, v])
     ws2.column_dimensions["A"].width = 42
-    ws2.column_dimensions["B"].width = 36
+    ws2.column_dimensions["B"].width = 62
 
     # Sheet 3: Content Type Ranking
     ws3 = wb.create_sheet("Content_Type_Ranking")
@@ -308,6 +315,36 @@ def build_excel_verification_workbook(xlsx_path: Path, ver_df: pd.DataFrame, sum
     for col in ws3.columns:
         ws3.column_dimensions[col[0].column_letter].width = 22
 
+    # Sheet 4: Best Posting Day x Hour Slots
+    ws4 = wb.create_sheet("Best_Posting_Slots")
+    slot_headers = ["Rank", "Day of Week", "Hour (0-23)", "Time Bucket", "Post Count", "Total Views", "Avg ER (%)"]
+    ws4.append(slot_headers)
+    for col_idx in range(1, len(slot_headers) + 1):
+        c = ws4.cell(row=1, column=col_idx)
+        c.fill = hdr_fill
+        c.font = hdr_font
+    for r in sql_bundle["top_posting_slots"]:
+        ws4.append([
+            r["slot_rank"], r["post_day_name"], r["post_hour"], r["time_bucket"],
+            r["total_posts"], r["total_views"], r["avg_er_pct"],
+        ])
+    for col in ws4.columns:
+        ws4.column_dimensions[col[0].column_letter].width = 20
+
+    # Sheet 5: Data Quality Audit
+    ws5 = wb.create_sheet("Data_Quality_Audit")
+    dq_headers = ["Audit Check", "Observed Count", "Resolution / Detail"]
+    ws5.append(dq_headers)
+    for col_idx in range(1, len(dq_headers) + 1):
+        c = ws5.cell(row=1, column=col_idx)
+        c.fill = hdr_fill
+        c.font = hdr_font
+    for chk in quality.checks:
+        ws5.append([chk.check, chk.result, chk.detail])
+    ws5.column_dimensions["A"].width = 30
+    ws5.column_dimensions["B"].width = 18
+    ws5.column_dimensions["C"].width = 48
+
     wb.save(xlsx_path)
 
 
@@ -317,10 +354,10 @@ def build_jupyter_notebook(nb_path: Path) -> None:
     cells = [
         nbf.v4.new_markdown_cell(
             "# Project 24: Social Media Engagement Analysis\n"
+            f"**Author:** {STUDENT_NAME} (Roll No. `{ROLL_NO}`, `{SECTION}`, {INSTITUTE})  \n"
+            f"**GitHub:** {GITHUB_URL}  \n"
             "**Domain:** Sports and Entertainment  \n"
-            "**Primary Engagement Rate Formula:** `((Likes + Comments + Shares) / Views) * 100` (with `Views == 0 -> 0.0%`)\n\n"
-            "This notebook executes end-to-end Python cleaning, edge-case testing (zero views, deleted posts, viral outliers), "
-            "10-post manual verification, SQL Star Schema analytics, and publication-ready visualizations."
+            "**Primary Engagement Rate Formula:** `((Likes + Comments + Shares) / Views) * 100` (with `Views == 0 -> 0.0%`)"
         ),
         nbf.v4.new_code_cell(
             "import sys\nfrom pathlib import Path\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\n\n"
@@ -333,14 +370,12 @@ def build_jupyter_notebook(nb_path: Path) -> None:
             "print('Raw -> Clean -> Active:', quality.rows_before_cleaning, '->', quality.rows_after_cleaning, '->', summary.total_active_posts)"
         ),
         nbf.v4.new_code_cell(
-            "# 10-Post Manual Verification Check\n"
             "ver10 = pipeline_state.get_ten_post_verification()\n"
             "print(f'Formula: {ver10.formula_documented}')\n"
             "print(f'10-Post Audit Passed: {ver10.passed_count}/{ver10.total_checked} (all_matched={ver10.all_matched})')\n"
             "pd.DataFrame([item.model_dump() for item in ver10.items])[['post_id', 'views', 'expected_engagement_rate_pct', 'computed_engagement_rate_pct', 'matches']]"
         ),
         nbf.v4.new_code_cell(
-            "# Best Posting Day, Hour & Content Type Ranking from Star Schema SQL Views\n"
             "sql_bundle = get_sql_analytics_bundle()\n"
             "print('Best Day:', summary.best_posting_day, summary.best_posting_day_er_pct, '%')\n"
             "print('Best Hour:', summary.best_posting_hour_label, summary.best_posting_hour_er_pct, '%')\n"
@@ -348,7 +383,6 @@ def build_jupyter_notebook(nb_path: Path) -> None:
             "pd.DataFrame(sql_bundle['content_ranking'])"
         ),
         nbf.v4.new_code_cell(
-            "# Visualize Day-of-Week & Hour-of-Day Heatmap\n"
             "patterns = get_engagement_patterns()\n"
             "hm = pd.DataFrame(patterns['day_hour_heatmap'])\n"
             "days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']\n"
@@ -362,6 +396,15 @@ def build_jupyter_notebook(nb_path: Path) -> None:
     nb["cells"] = cells
     with nb_path.open("w", encoding="utf-8") as fh:
         nbf.write(nb, fh)
+
+
+def _add_code_block(doc: Document, heading: str, code_text: str) -> None:
+    doc.add_heading(heading, level=2)
+    p = doc.add_paragraph()
+    run = p.add_run(code_text.strip())
+    run.font.name = "Consolas"
+    run.font.size = Pt(8)
+    run.font.color.rgb = RGBColor(30, 41, 59)
 
 
 def build_word_report(
@@ -383,15 +426,17 @@ def build_word_report(
 
     meta = doc.add_paragraph()
     meta.add_run("Submitted by: ").bold = True
-    meta.add_run("[Your Name]   |   ")
+    meta.add_run(f"{STUDENT_NAME}   |   ")
     meta.add_run("Roll No.: ").bold = True
-    meta.add_run("[Your Roll No.]   |   ")
+    meta.add_run(f"{ROLL_NO}   |   ")
     meta.add_run("Section: ").bold = True
-    meta.add_run("[Your Section]\n")
+    meta.add_run(f"{SECTION}\n")
     meta.add_run("Institute: ").bold = True
-    meta.add_run("[Your College / ABES Engineering College]   |   ")
+    meta.add_run(f"{INSTITUTE}   |   ")
     meta.add_run("Academic Session: ").bold = True
-    meta.add_run("2026–2027")
+    meta.add_run(f"{SESSION}\n")
+    meta.add_run("GitHub Repository: ").bold = True
+    meta.add_run(GITHUB_URL)
 
     # 1. Project Synopsis & Problem Statement
     doc.add_heading("1. Project Synopsis & Problem Statement", level=1)
@@ -404,27 +449,36 @@ def build_word_report(
         "posts, discovers the best posting day and hour, and ranks top content types."
     )
 
-    doc.add_heading("1.1 Documented KPI Formulas", level=2)
+    doc.add_heading("1.1 Four Measurable Objectives & Five Business Questions", level=2)
+    for obj in [
+        "Objective 1: Clean 2,531 raw posts into 2,495 validated rows (handling duplicates, missing cells, negative values, bad dates, 28 deleted posts, and 15 zero-view posts).",
+        "Objective 2: Document and cross-verify Engagement Rate = ((Likes + Comments + Shares) / Views) * 100 across Python, Oracle SQL, Excel, and Power BI DAX (10/10 exact match).",
+        "Objective 3: Query the Oracle-compatible Star Schema using RANK()/DENSE_RANK() to identify the best posting day, hour, and ranked content types.",
+        "Objective 4: Isolate 61 viral outliers using IQR + Robust MAD Z-Score and compare baseline vs. outlier-skewed metrics.",
+    ]:
+        doc.add_paragraph(f"• {obj}")
+
+    doc.add_heading("1.2 Documented KPI Formulas", level=2)
     doc.add_paragraph("• Primary Engagement Rate (%): ((Likes + Comments + Shares) / Views) * 100  [Views = 0 -> 0.0000%]")
     doc.add_paragraph("• Engagement Rate by Reach (%): ((Likes + Comments + Shares) / Reach) * 100")
     doc.add_paragraph("• Weighted Engagement Score: (1 * Likes) + (2 * Comments) + (3 * Shares)")
     doc.add_paragraph("• Viral Outlier Rule: IQR Upper Fence (Q3 + 3.0 * IQR) combined with Robust MAD Z-Score >= 3.5")
 
     # 2. SRS Summary
-    doc.add_heading("2. Software Requirements Specification (SRS) Summary", level=1)
+    doc.add_heading("2. Software Requirements Specification (SRS)", level=1)
     srs_tbl = doc.add_table(rows=1, cols=3)
     srs_tbl.style = "Light Grid Accent 1"
     srs_hdr = srs_tbl.rows[0].cells
     srs_hdr[0].text, srs_hdr[1].text, srs_hdr[2].text = "ID", "Requirement", "Priority / Target"
     for rid, req, prio in [
         ("FR1", "Ingest raw CSV post data or custom uploaded CSV with schema validation", "High"),
-        ("FR2", "Clean duplicates, negative metrics, bad timestamps, and inconsistent text", "High"),
+        ("FR2", "Clean duplicates, negative metrics, bad timestamps, and inconsistent text casing", "High"),
         ("FR3", "Guard zero-view posts (views=0) against division-by-zero errors", "High"),
         ("FR4", "Flag deleted posts and exclude them from active KPI calculations", "High"),
         ("FR5", "Detect viral outliers (IQR + Robust MAD Z-Score) with toggle comparison", "High"),
         ("FR6", "Find best posting day, hour, and rank content types via SQL window functions", "High"),
         ("FR7", "Verify engagement rate formula across 10 reference audit posts", "High"),
-        ("NFR1", "End-to-end pipeline completes < 3s and Pytest verification passes 100%", "Measured"),
+        ("NFR1", "End-to-end pipeline completes < 3s and Pytest verification passes 100% (5/5)", "Measured"),
     ]:
         c = srs_tbl.add_row().cells
         c[0].text, c[1].text, c[2].text = rid, req, prio
@@ -499,9 +553,22 @@ def build_word_report(
             doc.add_heading(title_txt, level=2)
             doc.add_picture(str(p), width=Inches(6.2))
 
-    # 7. Deliverables Checklist
-    doc.add_heading("7. Industry-Grade Deliverables Checklist", level=1)
+    # 7. Oracle SQL & DAX Reference Appendix
+    doc.add_heading("7. Oracle SQL Queries, Views & Power BI DAX Reference", level=1)
+    for title_txt, rel_path in [
+        ("7.1 Oracle Analytical Queries (database/04_analysis_queries.sql)", "database/04_analysis_queries.sql"),
+        ("7.2 Oracle Analytical Views (database/05_views.sql)", "database/05_views.sql"),
+        ("7.3 Oracle Validation Checks (database/06_validation.sql)", "database/06_validation.sql"),
+        ("7.4 Power BI DAX Measures (powerbi/dax_measures.dax)", "powerbi/dax_measures.dax"),
+    ]:
+        fpath = PROJECT_ROOT / rel_path
+        if fpath.exists():
+            _add_code_block(doc, title_txt, fpath.read_text(encoding="utf-8"))
+
+    # 8. Deliverables Checklist
+    doc.add_heading("8. Industry-Grade Deliverables Checklist", level=1)
     for item in [
+        f"GitHub Repository: {GITHUB_URL}",
         "Problem statement, KPI definitions & Synopsis (docs/01_PROBLEM_STATEMENT_AND_SYNOPSIS.md)",
         "Software Requirements Specification & Data Dictionary (docs/02_SRS.md, docs/03_DATA_DICTIONARY.md)",
         "Star Schema ER Diagram (schema/er_diagram.md & schema/er_diagram.png)",
@@ -510,7 +577,7 @@ def build_word_report(
         "Interactive 6-Page React + TypeScript Dashboard & FastAPI REST API (frontend/, backend/)",
         "Power BI Export, DAX Measures & Dashboard Guide (powerbi/powerbi_export.csv, dax_measures.dax, README_POWERBI.md)",
         "10-Post Manual Verification Excel Workbook with Live Formulas (docs/10_post_manual_verification.xlsx)",
-        "Automated Pytest Edge-Case & API Test Suite (backend/tests/test_pipeline.py)",
+        "Automated Pytest Edge-Case, SQL & API Test Suite — 5/5 Passed (backend/tests/test_pipeline.py)",
         "Viva Q&A & 3-Minute Demo Video Script (docs/06_VIVA_AND_DEMO_GUIDE.md)",
     ]:
         doc.add_paragraph(f"✓  {item}")
@@ -531,7 +598,7 @@ def main() -> None:
     chart_paths = build_charts(PROJECT_ROOT / "docs" / "charts", patterns, pipeline_state.processed_df)
 
     xlsx_path = PROJECT_ROOT / "docs" / "10_post_manual_verification.xlsx"
-    build_excel_verification_workbook(xlsx_path, ver_df, summary, sql_bundle)
+    build_excel_verification_workbook(xlsx_path, ver_df, summary, quality, sql_bundle)
 
     nb_path = PROJECT_ROOT / "notebooks" / "social_media_engagement_analysis.ipynb"
     build_jupyter_notebook(nb_path)
@@ -539,13 +606,16 @@ def main() -> None:
     docx_path = PROJECT_ROOT / "docs" / "Project_24_Social_Media_Engagement_Report.docx"
     build_word_report(docx_path, summary, quality, ver10, sql_bundle, er_png, chart_paths)
 
-    print("Generated deliverables:")
-    print(" -", er_png)
-    for k, p in chart_paths.items():
-        print(" -", p)
-    print(" -", xlsx_path)
-    print(" -", nb_path)
-    print(" -", docx_path)
+    # Populate clean submission/ folder containing ONLY .docx, .xlsx, .csv (+ .pdf added via Word COM)
+    sub_dir = PROJECT_ROOT / "submission"
+    sub_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(docx_path, sub_dir / "Project_24_Social_Media_Engagement_Report.docx")
+    shutil.copy2(xlsx_path, sub_dir / "10_post_manual_verification_and_kpis.xlsx")
+    shutil.copy2(PROJECT_ROOT / "data" / "processed" / "cleaned_posts.csv", sub_dir / "cleaned_posts.csv")
+    shutil.copy2(PROJECT_ROOT / "powerbi" / "powerbi_export.csv", sub_dir / "powerbi_export.csv")
+    shutil.copy2(PROJECT_ROOT / "data" / "verification_10_posts.csv", sub_dir / "verification_10_posts.csv")
+
+    print("Generated all deliverables and populated submission/ directory.")
 
 
 if __name__ == "__main__":

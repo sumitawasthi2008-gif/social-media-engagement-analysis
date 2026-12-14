@@ -4,8 +4,9 @@
 **Professional Project Title:** Social Media Engagement Analysis System  
 **Domain:** Sports and Entertainment  
 **Academic Level:** B.Tech CSE — II Year (HCL Data Analytics Program)  
-**Student Name:** [Your Name] | **Roll No.:** [Your Roll No.] | **Section:** [Your Section]  
-**Institute:** [Your College / ABES Engineering College] | **Academic Session:** 2026–2027
+**Student Name:** Sumit Awasthi | **Roll No.:** 2500320101195 | **Section:** CSE-34  
+**Institute:** ABES Engineering College | **Academic Session:** 2026–2027  
+**GitHub Repository:** https://github.com/sumitawasthi2008-gif/social-media-engagement-analysis
 
 ---
 
