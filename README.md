@@ -1,3 +1,4 @@
+ HEAD
 # Social Media Engagement Analysis System (Project 24)
 
 **Domain:** Sports and Entertainment | **Author:** Sumit Awasthi (Roll No. `2500320101195`, CSE-34, ABES Engineering College)  
@@ -95,3 +96,6 @@ docker compose up --build
 ```
 - **Dashboard:** `http://localhost:3000` (or `http://localhost:5173` in dev)
 - **Swagger API Docs:** `http://localhost:8000/docs`
+=======
+# social-media-engagement-analysis
+>>>>>>> aefd1d5c34db28702bcdd811ddcdd37ec4d2e3fe
