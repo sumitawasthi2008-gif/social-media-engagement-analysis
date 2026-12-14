@@ -483,6 +483,30 @@ def build_word_report(
         c = srs_tbl.add_row().cells
         c[0].text, c[1].text, c[2].text = rid, req, prio
 
+    # 2.5 GitHub Repository & Project Structure (For HCL Portal Review)
+    doc.add_heading("2.1 GitHub Repository & Project Structure", level=2)
+    doc.add_paragraph(
+        f"Because the HCL submission portal accepts document/data uploads without a separate description field, "
+        f"the complete source code, React + FastAPI web application, Oracle SQL scripts, Jupyter Notebook, "
+        f"and Power BI files are hosted in the public GitHub repository:\n"
+        f"GitHub URL: {GITHUB_URL}"
+    )
+    _add_code_block(
+        doc,
+        "Repository Directory Layout",
+        """social-media-engagement-analysis/
+├── backend/                     FastAPI REST API, ETL services, SQLite/Oracle DB, Pytest (5/5 passing)
+├── config/dataset_config.json   Schema mapping, text normalization, and outlier detection rules
+├── data/                        prepare_dataset.py, raw CSV (2,531 rows), cleaned CSV, 10-post audit
+├── database/                    Oracle 19c/21c/23c DDL, constraints, sample data, queries, views, validation
+├── docs/                        Synopsis, SRS, Data Dictionary, Insights, Excel audit, Viva guide, PDF/DOCX
+├── frontend/                    React 18 + TypeScript + Vite + Tailwind + Recharts 6-page dashboard
+├── notebooks/                   engagement_analysis_pipeline.py & social_media_engagement_analysis.ipynb
+├── powerbi/                     powerbi_export.csv, dax_measures.dax, README_POWERBI.md
+├── schema/                      er_diagram.md & er_diagram.png
+└── submission/                  Portal-ready .pdf, .docx, .xlsx, and .csv deliverables""",
+    )
+
     # 3. Star Schema & ER Diagram
     doc.add_heading("3. Oracle Star Schema & ER Diagram", level=1)
     doc.add_paragraph(

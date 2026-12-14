@@ -1,4 +1,3 @@
- HEAD
 # Social Media Engagement Analysis System (Project 24)
 
 **Domain:** Sports and Entertainment | **Author:** Sumit Awasthi (Roll No. `2500320101195`, CSE-34, ABES Engineering College)  
@@ -78,24 +77,18 @@ python notebooks/engagement_analysis_pipeline.py
 python -m pytest backend/tests/test_pipeline.py -v
 ```
 
-### 3. Launch Backend API & React Dashboard
+### 3. Launch Backend API & Built-in React Dashboard
 ```powershell
-# Terminal 1 (Backend on :8000)
 cd backend
 python -m uvicorn app.main:app --port 8000
-
-# Terminal 2 (Frontend on :5173)
-cd frontend
-npm install
-npm run dev
 ```
+- **Dashboard:** `http://127.0.0.1:8000` (served automatically when `frontend/dist` is built)
+- **Swagger API Docs:** `http://127.0.0.1:8000/docs`
+
+*(Optional Vite hot-reload dev mode in a second terminal: `cd frontend; npm install; npm run dev` -> `http://localhost:5173`)*
 
 ### 4. Docker Compose (Optional)
 ```powershell
 docker compose up --build
 ```
-- **Dashboard:** `http://localhost:3000` (or `http://localhost:5173` in dev)
-- **Swagger API Docs:** `http://localhost:8000/docs`
-=======
-# social-media-engagement-analysis
->>>>>>> aefd1d5c34db28702bcdd811ddcdd37ec4d2e3fe
+- **Dashboard:** `http://localhost:3000` | **Swagger API Docs:** `http://localhost:8000/docs`
