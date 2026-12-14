@@ -1,5 +1,9 @@
 # Social Media Engagement Analysis System (Project 24)
 
+[![Live App](https://img.shields.io/badge/Live%20Website-Open%20Dashboard-059669?style=for-the-badge)](https://social-media-engagement-app-production.up.railway.app)
+[![API Docs](https://img.shields.io/badge/API%20Docs-Swagger%20UI-1E3A5F?style=for-the-badge)](https://social-media-engagement-app-production.up.railway.app/docs)
+
+**Live Hosted Dashboard:** https://social-media-engagement-app-production.up.railway.app  
 **Domain:** Sports and Entertainment | **Author:** Sumit Awasthi (Roll No. `2500320101195`, CSE-34, ABES Engineering College)  
 **GitHub Repository:** https://github.com/sumitawasthi2008-gif/social-media-engagement-analysis  
 **Stack:** Python 3.13, Pandas, FastAPI, Oracle 19c/21c/23c SQL, SQLite, React + TypeScript, Power BI, Excel, Pytest, Docker

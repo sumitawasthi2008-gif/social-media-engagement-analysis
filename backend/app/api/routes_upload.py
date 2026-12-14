@@ -25,7 +25,10 @@ async def upload_csv(file: UploadFile = File(...)) -> UploadResponse:
         raw_bytes = await file.read()
         if not raw_bytes:
             raise DataValidationError("Uploaded CSV file is empty (0 bytes).")
-        raw_df = pd.read_csv(io.BytesIO(raw_bytes))
+        try:
+            raw_df = pd.read_csv(io.BytesIO(raw_bytes), encoding="utf-8")
+        except UnicodeDecodeError:
+            raw_df = pd.read_csv(io.BytesIO(raw_bytes), encoding="latin-1")
     except DataValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

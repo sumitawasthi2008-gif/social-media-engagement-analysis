@@ -12,7 +12,14 @@ import type {
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${url}`, init);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${url}`, init);
+  } catch {
+    throw new Error(
+      'Failed to reach the backend server (port 8000). Make sure uvicorn is running in PowerShell and open http://127.0.0.1:8000.'
+    );
+  }
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
